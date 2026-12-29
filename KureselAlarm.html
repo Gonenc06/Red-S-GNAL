@@ -1,0 +1,209 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Küresel Alarm</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: radial-gradient(circle, #350000, #080000 75%);
+    color: #ff3333;
+    font-family: Consolas, monospace;
+    text-align: center;
+    min-height: 100vh;
+    overflow: hidden;
+}
+.container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+h1 {
+    font-size: clamp(32px, 6vw, 70px);
+    text-shadow: 0 0 20px red;
+    animation: yan 1s infinite alternate;
+}
+@keyframes yan {
+    from { opacity: .55; }
+    to { opacity: 1; }
+}
+.warning {
+    border: 2px solid red;
+    padding: 20px 35px;
+    margin: 20px;
+    box-shadow: 0 0 25px red;
+    background: #210000;
+    font-size: clamp(18px, 3vw, 30px);
+}
+#country {
+    font-size: clamp(25px, 5vw, 55px);
+    color: white;
+    margin: 25px;
+    text-shadow: 0 0 20px red;
+}
+#status {
+    color: #ff7777;
+    font-size: 20px;
+}
+button {
+    background: #a00000;
+    color: white;
+    border: 2px solid red;
+    padding: 18px 35px;
+    font-size: 20px;
+    cursor: pointer;
+    margin-top: 25px;
+}
+button:hover { background: red; }
+#log {
+    color: #ff7777;
+    font-size: 14px;
+    margin-top: 25px;
+}
+.footer {
+    position: fixed;
+    bottom: 12px;
+    width: 100%;
+    font-size: 13px;
+    color: #aa5555;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>⚠ KÜRESEL ALARM ⚠</h1>
+    <div class="warning" id="warning">
+        KÜRESEL ALARM UYARISI
+    </div>
+    <div id="status">SİSTEM BEKLEMEDE</div>
+    <div id="country">HAZIR</div>
+    <div id="log">Başlatmak için düğmeye basın.</div>
+    <button id="start" onclick="baslat()">BAŞLAT</button>
+</div>
+<div class="footer">
+    KURGUSAL SİMÜLASYON
+</div>
+
+<script>
+const ulkeler = [
+    ["🇹🇷", "Türkiye"],
+    ["🇺🇸", "Amerika Birleşik Devletleri"],
+    ["🇷🇺", "Rusya"],
+    ["🇨🇳", "Çin"],
+    ["🇩🇪", "Almanya"],
+    ["🇫🇷", "Fransa"],
+    ["🇯🇵", "Japonya"],
+    ["🇬🇧", "Birleşik Krallık"],
+    ["🇮🇹", "İtalya"],
+    ["🇪🇸", "İspanya"],
+    ["🇧🇷", "Brezilya"],
+    ["🇨🇦", "Kanada"]
+];
+
+function bekle(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function seslendir(metin) {
+    return new Promise(resolve => {
+        if (!("speechSynthesis" in window)) {
+            resolve();
+            return;
+        }
+
+        const ses = new SpeechSynthesisUtterance(metin);
+        ses.lang = "tr-TR";
+        ses.rate = 0.9;
+        ses.pitch = 0.8;
+
+        const sesler = speechSynthesis.getVoices();
+        const turkce = sesler.find(v =>
+            v.lang.toLowerCase().startsWith("tr")
+        );
+
+        if (turkce) ses.voice = turkce;
+
+        ses.onend = resolve;
+        ses.onerror = resolve;
+
+        speechSynthesis.speak(ses);
+    });
+}
+
+function bip() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.frequency.value = 650;
+        gain.gain.value = 0.08;
+
+        osc.start();
+        osc.stop(ctx.currentTime + 0.2);
+    } catch(e) {}
+}
+
+async function baslat() {
+    const dugme = document.getElementById("start");
+    dugme.disabled = true;
+    dugme.style.display = "none";
+
+    document.getElementById("status").innerText =
+        "DİKKAT!";
+
+    document.getElementById("country").innerText =
+        "KÜRESEL ALARM UYARISI";
+
+    document.getElementById("warning").innerText =
+        "KURGUSAL SENARYO BAŞLIYOR";
+
+    await seslendir(
+        "Dikkat! Küresel alarm sistemi devreye giriyor. " +
+        "Aşağıdaki ülkeler kurgusal senaryoda yer almaktadır."
+    );
+
+    await bekle(1000);
+
+    for (let i = 0; i < ulkeler.length; i++) {
+        const [bayrak, ulke] = ulkeler[i];
+
+        document.getElementById("country").innerText =
+            bayrak + "  " + ulke;
+
+        document.getElementById("status").innerText =
+            "ÜLKE BİLDİRİMİ";
+
+        document.getElementById("log").innerText =
+            "ÜLKE " + (i + 1) + " / " + ulkeler.length;
+
+        bip();
+        await seslendir(ulke);
+        await bekle(500);
+    }
+
+    document.getElementById("country").innerText =
+        "KÜRESEL ALARM";
+
+    document.getElementById("status").innerText =
+        "SON UYARI";
+
+    document.getElementById("log").innerText =
+        "KURGUSAL SİMÜLASYON";
+
+    await seslendir(
+        "Dikkat! Bu, kurgusal bir küresel alarm simülasyonudur."
+    );
+}
+
+</script>
+</body>
+</html>
